@@ -1,5 +1,7 @@
 # Tree GPS v2.2 — one tap and it runs
 
+**Free for everyone — صدقة جارية / sadaqa jariya.**
+
 ## Open it (one tap)
 Open the hosted address on the phone and tap **Install app — one tap**
 (iPhone: Share → Add to Home Screen). After that it opens from the
