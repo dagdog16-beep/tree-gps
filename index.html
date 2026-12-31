@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<title>Tree GPS v2.2</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#f2f7f0;--card:#fff;--ink:#14261a;--mut:#5b6b60;--grn:#166534;--grn2:#22c55e;--warn:#b45309;--bad:#b91c1c;--line:#d7e4d4}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,#14532d,#166534 55%,#15803d);color:#fff;padding:18px 16px 14px;position:sticky;top:0;z-index:5;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+h1{margin:0;font-size:26px;letter-spacing:.3px}.badge{display:inline-block;background:#facc15;color:#422006;font-weight:800;border-radius:999px;padding:2px 10px;font-size:13px;vertical-align:middle;margin-inline-start:8px}
+.sub{opacity:.92;margin-top:4px;font-size:14px}
+.langs{display:flex;gap:6px;margin-top:10px}.langs button{flex:1;padding:9px 0;border-radius:10px;border:2px solid rgba(255,255,255,.45);background:transparent;color:#fff;font-weight:700;font-size:15px}
+.langs button.on{background:#fff;color:#14532d;border-color:#fff}
+main{max-width:760px;margin:0 auto;padding:14px 12px 90px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(20,60,35,.06)}
+#status{font-weight:700;border-radius:12px;padding:11px 12px;background:#ecfdf5;border:1px solid #a7f3d0;margin-bottom:12px;min-height:44px}
+#status.err{background:#fef2f2;border-color:#fecaca;color:var(--bad)}#status.warn{background:#fffbeb;border-color:#fde68a;color:var(--warn)}
+.gpsbig{font-size:26px;font-weight:800}.accchip{display:inline-block;border-radius:999px;padding:4px 14px;font-weight:800;font-size:18px;background:#dcfce7}.accchip.mid{background:#fef9c3}.accchip.bad{background:#fee2e2}.coords{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:embed}
+.mut{color:var(--mut);font-size:14px}.row{display:flex;gap:8px;flex-wrap:wrap}
+button{cursor:pointer;font:inherit}button:disabled{opacity:.5;cursor:not-allowed}
+.big{flex:1;min-width:150px;min-height:76px;padding:14px 10px;border:none;border-radius:18px;font-size:21px;font-weight:800;background:var(--grn);color:#fff;line-height:1.25}
+.big.alt{background:#e7f3e4;color:var(--grn);border:2px solid var(--grn)}
+.big.warnb{background:#fff7ed;color:var(--warn);border:2px solid #fdba74}
+label{display:block;font-weight:800;font-size:19px;margin:14px 0 5px}
+input,textarea,select{width:100%;padding:16px;border:2px solid var(--line);border-radius:14px;font:inherit;font-size:19px;background:#fff}
+textarea{min-height:64px;resize:vertical}
+.tree{display:flex;gap:14px;padding:14px 10px;border-top:1px solid var(--line);border-inline-start:10px solid #22c55e;border-radius:14px;margin-bottom:10px;background:#fbfefb}.tree:first-child{border-top:none}
+.tree img{width:124px;height:124px;object-fit:cover;border-radius:16px;flex:none;background:#e7f3e4}
+.noimg{width:124px;height:124px;border-radius:16px;flex:none;background:linear-gradient(160deg,#bbf7d0,#4ade80);display:flex;align-items:center;justify-content:center;font-size:64px}
+.tree h3{margin:0 0 4px;font-size:23px}.dot{font-size:30px;vertical-align:-4px}.tree .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.acts button,.acts a{min-width:60px;min-height:60px;padding:8px 10px;border-radius:14px;border:2px solid var(--line);background:#fff;font-weight:800;font-size:26px;color:var(--ink);text-decoration:none;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.acts small{font-size:12px;font-weight:700}
+.acts a.nav{background:var(--grn);color:#fff;border-color:var(--grn)}.acts button.del{color:var(--bad);border-color:#fecaca}
+.dist{font-weight:800;color:var(--grn)}
+details summary{font-weight:800;cursor:pointer;padding:4px 0}
+.honest{font-size:13.5px;color:var(--mut);line-height:1.55}
+[dir=rtl] .coords{direction:ltr}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌳 <span data-i="title">Tree GPS</span><span class="badge">v2.2</span></h1>
+  <div class="sub" data-i="sub">Mark your trees. Find them again.</div>
+  <div class="langs" id="langs">
+    <button data-lang="en">EN</button><button data-lang="ar">عربي</button><button data-lang="fr">FR</button><button data-lang="es">ES</button>
+  </div>
+</header>
+<main>
+  <div id="status" role="status" aria-live="polite">…</div>
+  <div class="row" id="installBar" style="margin-bottom:12px;display:none">
+    <button class="big" id="btnInstall">⬇ <span data-i="install">Install app — one tap</span></button>
+  </div>
+  <p class="honest" id="installIos" style="display:none;margin:-4px 0 12px" data-i="installIos">iPhone: tap Share, then “Add to Home Screen” — then it opens in one tap.</p>
+
+  <section class="card">
+    <div class="gpsbig" id="gpsState">📍 —</div>
+    <div class="coords" id="gpsCoords">—</div>
+    <div class="mut" id="gpsAcc"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="big" id="btnLocate">📍 <span data-i="locate">Locate me</span></button>
+      <button class="big alt" id="btnWatch">▶ <span data-i="watch">Follow GPS</span></button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 style="margin:0 0 4px;font-size:26px">🌳➕ <span data-i="addTitle">Add a tree</span></h2>
+    <label for="fName">🏷️ <span data-i="name">Name</span></label>
+    <input id="fName" autocomplete="off">
+    <label for="fNotes">📝 <span data-i="notes">Notes</span></label>
+    <textarea id="fNotes"></textarea>
+    <label for="fStatus">🎨 <span data-i="treeStatus">Tree status</span></label>
+    <select id="fStatus">
+      <option value="healthy">🟢 Healthy</option>
+      <option value="water">🔵 Needs water</option>
+      <option value="sick">🟠 Sick</option>
+      <option value="dead">⚫ Dead</option>
+    </select>
+    <label for="fPhoto">📷 <span data-i="photo">Photo (optional)</span></label>
+    <input id="fPhoto" type="file" accept="image/*" capture="environment">
+    <div class="row" style="margin-top:12px">
+      <button class="big" id="btnAdd">🌳 <span data-i="addHere">Add tree here (GPS)</span></button>
+    </div>
+    <details style="margin-top:12px">
+      <summary data-i="manual">Enter coordinates by hand</summary>
+      <label for="fLat">Latitude</label><input id="fLat" inputmode="decimal" placeholder="45.5019">
+      <label for="fLon">Longitude</label><input id="fLon" inputmode="decimal" placeholder="-73.5674">
+      <div class="row" style="margin-top:10px"><button class="big alt" id="btnAddManual"><span data-i="addManual">Add with these coordinates</span></button></div>
+    </details>
+    <div class="row" id="editBar" style="margin-top:12px;display:none">
+      <button class="big warnb" id="btnCancelEdit"><span data-i="cancelEdit">Cancel edit</span></button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="row" style="align-items:center">
+      <h2 style="margin:0;flex:1"><span data-i="myTrees">My trees</span> <span id="count" class="mut"></span></h2>
+      <select id="sortSel" style="width:auto">
+        <option value="near" data-i="sortNear">Nearest first</option>
+        <option value="new" data-i="sortNew">Newest first</option>
+        <option value="name" data-i="sortName">Name A–Z</option>
+      </select>
+    </div>
+    <input id="search" style="margin-top:10px" autocomplete="off">
+    <div id="list"></div>
+    <p class="mut" id="empty"></p>
+  </section>
+
+  <section class="card">
+    <h2 style="margin:0 0 8px;font-size:26px">💾 <span data-i="backup">Backup</span></h2>
+    <div class="row">
+      <button class="big alt" id="btnExpJson">⬇ JSON</button>
+      <button class="big alt" id="btnExpCsv">⬇ CSV</button>
+      <button class="big alt" id="btnImport">⬆ <span data-i="import">Import JSON</span></button>
+    </div>
+    <input id="fImport" type="file" accept=".json,application/json" hidden>
+    <details><summary style="font-size:24px">ℹ️</summary><p class="honest" data-i="honest">Your trees are saved on this phone, in this browser only — no account, no server. Export a JSON backup regularly: clearing browser data or changing phone erases them, and the backup file is how you bring them back.</p></details>
+  </section>
+</main>
+
+<script>
+"use strict";
+const VERSION = "2.2";
+const I = {
+en:{treeStatus:"Tree status",stHealthy:"Healthy",stWater:"Needs water",stSick:"Sick",stDead:"Dead",title:"Tree GPS",sub:"Mark your trees. Find them again.",locate:"Locate me",watch:"Follow GPS",stopWatch:"Stop following",
+addTitle:"Add a tree",name:"Name",notes:"Notes",photo:"Photo (optional)",addHere:"Add tree here (GPS)",manual:"Enter coordinates by hand",
+addManual:"Add with these coordinates",cancelEdit:"Cancel edit",myTrees:"My trees",sortNear:"Nearest first",sortNew:"Newest first",sortName:"Name A–Z",
+backup:"Backup",import:"Import JSON",search:"Search name or notes…",empty:"No trees yet. Locate yourself, then add your first tree.",
+noMatch:"No tree matches your search.",ready:"Ready. Tap “Locate me”.",locating:"Finding your position…",
+located:"Position found",acc:"Accuracy",denied:"Location permission refused. Allow location for this site in your browser settings, or enter coordinates by hand.",
+unavail:"Position unavailable. Go outside, turn GPS on, and try again.",timeout:"GPS timed out. Try again under open sky.",
+insecure:"GPS needs a secure page (HTTPS). Open the hosted site address, not a local file.",
+noGps:"This browser has no geolocation.",needFix:"No GPS position yet — tap “Locate me” first, or enter coordinates by hand.",
+needName:"Give the tree a name first.",badCoords:"Coordinates are not valid numbers in range (latitude −90…90, longitude −180…180).",
+saved:"Tree saved on this phone ✔",updated:"Tree updated ✔",deleted:"Tree deleted.",editing:"Editing — change the fields, then save.",
+saveEdit:"Save changes",edit:"Edit",del:"Delete",nav:"Navigate",maps:"Maps",copy:"Copy coords",copied:"Coordinates copied ✔",
+confirmDel:"Delete this tree for good?",away:"away",photoFail:"That photo could not be read — tree saved without it.",
+storeFail:"Saving failed on this phone (storage full or blocked). Export a backup now.",
+imported:"trees imported ✔",importBad:"That file is not a valid Tree GPS JSON backup — nothing imported.",
+exported:"Backup file downloaded ✔",honest:"Your trees are saved on this phone, in this browser only — no account, no server. Export a JSON backup regularly: clearing browser data or changing phone erases them, and the backup file is how you bring them back.",
+watching:"Following your GPS…",stopped:"GPS following stopped.",oldFix:"Position is old — locate again before adding.",install:"Install app — one tap",installIos:"iPhone: tap Share, then \u201cAdd to Home Screen\u201d — then it opens in one tap.",installed:"Installed ✔ Open it from your home screen."},
+ar:{treeStatus:"حالة الشجرة",stHealthy:"صحيحة",stWater:"تحتاج ماء",stSick:"مريضة",stDead:"ميتة",title:"جبس الأشجار",sub:"علّم شجرتك. وارجع ليها.",locate:"حدد موقعي",watch:"تبّع GPS",stopWatch:"حبس التتبع",
+addTitle:"زيد شجرة",name:"الاسم",notes:"ملاحظات",photo:"صورة (اختيارية)",addHere:"زيد الشجرة هنا (GPS)",manual:"دخّل الإحداثيات بيدك",
+addManual:"زيد بهذه الإحداثيات",cancelEdit:"ألغي التعديل",myTrees:"أشجاري",sortNear:"الأقرب أولاً",sortNew:"الجديد أولاً",sortName:"الاسم أ–ي",
+backup:"نسخة احتياطية",import:"استورد JSON",search:"قلّب بالاسم ولا الملاحظات…",empty:"ما كاش أشجار بعد. حدد موقعك وزيد أول شجرة.",
+noMatch:"حتى شجرة ما طابقت البحث.",ready:"جاهز. اضغط «حدد موقعي».",locating:"نقلّب على موقعك…",
+located:"تلقى الموقع",acc:"الدقة",denied:"إذن الموقع مرفوض. اسمح بالموقع لهذا الموقع في إعدادات المتصفح، ولا دخّل الإحداثيات بيدك.",
+unavail:"الموقع ما تلقاش. اخرج برا، شعّل GPS، وعاود.",timeout:"GPS طول بزاف. عاود تحت سما مفتوحة.",
+insecure:"GPS يحتاج صفحة آمنة (HTTPS). افتح عنوان الموقع المستضاف، ماشي ملف محلي.",
+noGps:"هذا المتصفح ما فيهش تحديد موقع.",needFix:"ما كاش موقع GPS بعد — اضغط «حدد موقعي» أولاً، ولا دخّل الإحداثيات بيدك.",
+needName:"سمّي الشجرة أولاً.",badCoords:"الإحداثيات ماشي أرقام صحيحة في المجال (خط العرض −90…90، خط الطول −180…180).",
+saved:"الشجرة تحفظت في هذا الهاتف ✔",updated:"الشجرة تبدلت ✔",deleted:"الشجرة تنحات.",editing:"راك تعدّل — بدّل الخانات واحفظ.",
+saveEdit:"احفظ التبديلات",edit:"عدّل",del:"نحّي",nav:"روّح ليها",maps:"خرائط",copy:"انسخ الإحداثيات",copied:"الإحداثيات تنسخت ✔",
+confirmDel:"تنحّي هذه الشجرة نهائياً؟",away:"بعيدة",photoFail:"هذه الصورة ما تقراتش — الشجرة تحفظت بلا بيها.",
+storeFail:"الحفظ فشل في هذا الهاتف (التخزين عامر ولا محبوس). صدّر نسخة احتياطية دروك.",
+imported:"شجرة تستوردت ✔",importBad:"هذا الملف ماشي نسخة Tree GPS JSON صحيحة — حتى حاجة ما تستوردت.",
+exported:"ملف النسخة الاحتياطية نزل ✔",honest:"أشجارك محفوظة في هذا الهاتف، في هذا المتصفح برك — بلا حساب، بلا خادم. صدّر نسخة JSON بانتظام: مسح بيانات المتصفح ولا تبديل الهاتف يمسحهم، وملف النسخة هو كيفاش ترجعهم.",
+watching:"نتبّع GPS نتاعك…",stopped:"تتبع GPS حبس.",oldFix:"الموقع قديم — حدد موقعك من جديد قبل ما تزيد.",install:"ثبّت التطبيق — ضغطة واحدة",installIos:"آيفون: اضغط مشاركة ثم «زيد للشاشة الرئيسية» — ومن بعد يفتح بضغطة واحدة.",installed:"تثبّت ✔ افتحو من الشاشة الرئيسية."},
+fr:{treeStatus:"État de l'arbre",stHealthy:"En santé",stWater:"Besoin d'eau",stSick:"Malade",stDead:"Mort",title:"GPS des arbres",sub:"Marquez vos arbres. Retrouvez-les.",locate:"Me localiser",watch:"Suivre le GPS",stopWatch:"Arrêter le suivi",
+addTitle:"Ajouter un arbre",name:"Nom",notes:"Notes",photo:"Photo (facultatif)",addHere:"Ajouter l'arbre ici (GPS)",manual:"Entrer les coordonnées à la main",
+addManual:"Ajouter avec ces coordonnées",cancelEdit:"Annuler la modification",myTrees:"Mes arbres",sortNear:"Plus proches d'abord",sortNew:"Plus récents d'abord",sortName:"Nom A–Z",
+backup:"Sauvegarde",import:"Importer JSON",search:"Chercher un nom ou une note…",empty:"Aucun arbre pour l'instant. Localisez-vous, puis ajoutez votre premier arbre.",
+noMatch:"Aucun arbre ne correspond à la recherche.",ready:"Prêt. Touchez « Me localiser ».",locating:"Recherche de votre position…",
+located:"Position trouvée",acc:"Précision",denied:"Permission de localisation refusée. Autorisez la localisation pour ce site dans les réglages du navigateur, ou entrez les coordonnées à la main.",
+unavail:"Position indisponible. Sortez, activez le GPS et réessayez.",timeout:"Le GPS a expiré. Réessayez à ciel ouvert.",
+insecure:"Le GPS exige une page sécurisée (HTTPS). Ouvrez l'adresse du site hébergé, pas un fichier local.",
+noGps:"Ce navigateur n'a pas de géolocalisation.",needFix:"Pas encore de position GPS — touchez « Me localiser » d'abord, ou entrez les coordonnées à la main.",
+needName:"Donnez d'abord un nom à l'arbre.",badCoords:"Coordonnées invalides (latitude −90…90, longitude −180…180).",
+saved:"Arbre enregistré sur ce téléphone ✔",updated:"Arbre modifié ✔",deleted:"Arbre supprimé.",editing:"Modification — changez les champs, puis enregistrez.",
+saveEdit:"Enregistrer",edit:"Modifier",del:"Supprimer",nav:"Y aller",maps:"Cartes",copy:"Copier les coordonnées",copied:"Coordonnées copiées ✔",
+confirmDel:"Supprimer cet arbre définitivement ?",away:"de distance",photoFail:"Photo illisible — arbre enregistré sans elle.",
+storeFail:"Enregistrement échoué sur ce téléphone (stockage plein ou bloqué). Exportez une sauvegarde maintenant.",
+imported:"arbres importés ✔",importBad:"Ce fichier n'est pas une sauvegarde JSON Tree GPS valide — rien importé.",
+exported:"Fichier de sauvegarde téléchargé ✔",honest:"Vos arbres sont enregistrés sur ce téléphone, dans ce navigateur seulement — sans compte, sans serveur. Exportez une sauvegarde JSON régulièrement : effacer les données du navigateur ou changer de téléphone les efface, et le fichier de sauvegarde permet de les restaurer.",
+watching:"Suivi GPS en cours…",stopped:"Suivi GPS arrêté.",oldFix:"Position ancienne — localisez-vous à nouveau avant d'ajouter.",install:"Installer l'app — un toucher",installIos:"iPhone : touchez Partager, puis « Sur l'écran d'accueil » — ensuite elle s'ouvre en un toucher.",installed:"Installée ✔ Ouvrez-la depuis l'écran d'accueil."},
+es:{treeStatus:"Estado del árbol",stHealthy:"Sano",stWater:"Necesita agua",stSick:"Enfermo",stDead:"Muerto",title:"GPS de árboles",sub:"Marca tus árboles. Encuéntralos de nuevo.",locate:"Localizarme",watch:"Seguir GPS",stopWatch:"Detener seguimiento",
+addTitle:"Añadir un árbol",name:"Nombre",notes:"Notas",photo:"Foto (opcional)",addHere:"Añadir el árbol aquí (GPS)",manual:"Introducir coordenadas a mano",
+addManual:"Añadir con estas coordenadas",cancelEdit:"Cancelar edición",myTrees:"Mis árboles",sortNear:"Más cercanos primero",sortNew:"Más recientes primero",sortName:"Nombre A–Z",
+backup:"Copia de seguridad",import:"Importar JSON",search:"Buscar nombre o notas…",empty:"Aún no hay árboles. Localízate y añade tu primer árbol.",
+noMatch:"Ningún árbol coincide con la búsqueda.",ready:"Listo. Toca «Localizarme».",locating:"Buscando tu posición…",
+located:"Posición encontrada",acc:"Precisión",denied:"Permiso de ubicación denegado. Permite la ubicación para este sitio en los ajustes del navegador, o introduce las coordenadas a mano.",
+unavail:"Posición no disponible. Sal fuera, activa el GPS e inténtalo de nuevo.",timeout:"El GPS tardó demasiado. Inténtalo a cielo abierto.",
+insecure:"El GPS necesita una página segura (HTTPS). Abre la dirección del sitio alojado, no un archivo local.",
+noGps:"Este navegador no tiene geolocalización.",needFix:"Aún no hay posición GPS: toca «Localizarme» primero, o introduce las coordenadas a mano.",
+needName:"Pon primero un nombre al árbol.",badCoords:"Coordenadas no válidas (latitud −90…90, longitud −180…180).",
+saved:"Árbol guardado en este teléfono ✔",updated:"Árbol actualizado ✔",deleted:"Árbol eliminado.",editing:"Editando: cambia los campos y guarda.",
+saveEdit:"Guardar cambios",edit:"Editar",del:"Eliminar",nav:"Ir allí",maps:"Mapas",copy:"Copiar coordenadas",copied:"Coordenadas copiadas ✔",
+confirmDel:"¿Eliminar este árbol para siempre?",away:"de distancia",photoFail:"Esa foto no se pudo leer: árbol guardado sin ella.",
+storeFail:"No se pudo guardar en este teléfono (almacenamiento lleno o bloqueado). Exporta una copia ahora.",
+imported:"árboles importados ✔",importBad:"Ese archivo no es una copia JSON válida de Tree GPS: no se importó nada.",
+exported:"Copia descargada ✔",honest:"Tus árboles se guardan en este teléfono, solo en este navegador: sin cuenta, sin servidor. Exporta una copia JSON con regularidad: borrar los datos del navegador o cambiar de teléfono los borra, y el archivo de copia es como los recuperas.",
+watching:"Siguiendo tu GPS…",stopped:"Seguimiento GPS detenido.",oldFix:"La posición es antigua: localízate de nuevo antes de añadir.",install:"Instalar la app — un toque",installIos:"iPhone: toca Compartir y luego «Añadir a pantalla de inicio»: después se abre con un toque.",installed:"Instalada ✔ Ábrela desde la pantalla de inicio."}
+};
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
+let lang = lsGet("treegps_lang") || "en";
+if (!I[lang]) lang = "en";
+const t = k => (I[lang] && I[lang][k]) || I.en[k] || k;
+const $ = id => document.getElementById(id);
+let trees = [], fix = null, watchId = null, editId = null, photoData = null;
+
+function setStatus(msg, kind){ const s=$("status"); s.textContent=msg; s.className=kind||""; }
+
+/* ---------- storage: IndexedDB, loud fallback ---------- */
+let db = null;
+function openDb(){ return new Promise((res,rej)=>{
+  if(!window.indexedDB) return rej(new Error("no idb"));
+  const r = indexedDB.open("tree_gps_v2",1);
+  r.onupgradeneeded = ()=>{ r.result.createObjectStore("trees",{keyPath:"id"}); };
+  r.onsuccess = ()=>res(r.result); r.onerror = ()=>rej(r.error);
+});}
+function idbAll(){ return new Promise((res,rej)=>{
+  const q = db.transaction("trees").objectStore("trees").getAll();
+  q.onsuccess=()=>res(q.result||[]); q.onerror=()=>rej(q.error);
+});}
+function idbPut(tree){ return new Promise((res,rej)=>{
+  const tx=db.transaction("trees","readwrite"); tx.objectStore("trees").put(tree);
+  tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error);
+});}
+function idbDel(id){ return new Promise((res,rej)=>{
+  const tx=db.transaction("trees","readwrite"); tx.objectStore("trees").delete(id);
+  tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error);
+});}
+async function loadTrees(){
+  try{ db = await openDb(); trees = await idbAll(); }
+  catch(e){
+    db = null;
+    try{ trees = JSON.parse(lsGet("treegps_trees")||"[]"); if(!Array.isArray(trees)) trees=[]; }
+    catch(e2){ trees = []; setStatus(t("storeFail"),"err"); }
+  }
+  trees = trees.filter(validTree);
+}
+async function persist(tree){
+  if(db){ await idbPut(tree); }
+  else{
+    const all = trees.map(x=>x.id===tree.id?tree:x);
+    if(!all.some(x=>x.id===tree.id)) all.push(tree);
+    if(!lsSet("treegps_trees", JSON.stringify(all))) throw new Error("storage blocked");
+  }
+}
+async function persistDelete(id){
+  if(db){ await idbDel(id); }
+  else if(!lsSet("treegps_trees", JSON.stringify(trees.filter(x=>x.id!==id)))) throw new Error("storage blocked");
+}
+const STATUSES=["healthy","water","sick","dead"];
+function validPhoto(v){ return v==null || (typeof v==="string" &&
+  /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v)); }
+function validTree(x){
+  return !!x && typeof x==="object" && typeof x.id==="string" && x.id.length>0 &&
+    typeof x.name==="string" &&
+    Number.isFinite(x.lat) && Number.isFinite(x.lon) &&
+    x.lat>=-90 && x.lat<=90 && x.lon>=-180 && x.lon<=180 &&
+    (x.acc==null || (Number.isFinite(x.acc) && x.acc>=0)) &&
+    (x.status==null || STATUSES.includes(x.status)) && validPhoto(x.photo);
+}
+function stLabel(status){ return t("st"+(({healthy:"Healthy",water:"Water",sick:"Sick",dead:"Dead"})[status]||"Healthy")); }
+function stIcon(status){ return ({healthy:"🟢",water:"🔵",sick:"🟠",dead:"⚫"})[status]||"🟢"; }
+function parseCoord(v){ return parseFloat(String(v??"").trim().replace(/\s+/g,"").replace(",",".")); }
+
+/* ---------- geo math ---------- */
+function distM(a,b){
+  const R=6371000, p=Math.PI/180;
+  const dLat=(b.lat-a.lat)*p, dLon=(b.lon-a.lon)*p;
+  const h=Math.sin(dLat/2)**2 + Math.cos(a.lat*p)*Math.cos(b.lat*p)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.min(1,Math.sqrt(h)));
+}
+function fmtDist(m){
+  if(m<1000) return Math.round(m)+" m";
+  return (m/1000).toFixed(m<10000?2:1)+" km";
+}
+function bearing(a,b){
+  const p=Math.PI/180, y=Math.sin((b.lon-a.lon)*p)*Math.cos(b.lat*p);
+  const x=Math.cos(a.lat*p)*Math.sin(b.lat*p)-Math.sin(a.lat*p)*Math.cos(b.lat*p)*Math.cos((b.lon-a.lon)*p);
+  const deg=(Math.atan2(y,x)*180/Math.PI+360)%360;
+  return ["N","NE","E","SE","S","SW","W","NW"][Math.round(deg/45)%8];
+}
+
+/* ---------- GPS ---------- */
+function gpsError(e){
+  if(!window.isSecureContext) return setStatus(t("insecure"),"err");
+  if(e && e.code===1) setStatus(t("denied"),"err");
+  else if(e && e.code===3) setStatus(t("timeout"),"warn");
+  else setStatus(t("unavail"),"warn");
+}
+let lastRenderAt=0, lastRenderFix=null;
+function onFix(pos){
+  fix = {lat:pos.coords.latitude, lon:pos.coords.longitude,
+         acc:pos.coords.accuracy, at:Date.now()};
+  $("gpsState").textContent = "📍 " + t("located");
+  $("gpsCoords").textContent = fix.lat.toFixed(6)+", "+fix.lon.toFixed(6);
+  $("gpsAcc").innerHTML = '<span class="accchip'+(fix.acc>50?" bad":fix.acc>20?" mid":"")+'">🎯 ±'+Math.round(fix.acc)+" m</span>";
+  const now=Date.now();
+  if(now-lastRenderAt>=2000 || !lastRenderFix || distM(lastRenderFix,fix)>=10){
+    lastRenderAt=now; lastRenderFix={lat:fix.lat,lon:fix.lon}; render();
+  }
+}
+function locate(){
+  if(!navigator.geolocation) return setStatus(t("noGps"),"err");
+  if(!window.isSecureContext) return setStatus(t("insecure"),"err");
+  setStatus(t("locating"));
+  navigator.geolocation.getCurrentPosition(
+    p=>{ onFix(p); setStatus(t("located")+" ✔"); },
+    gpsError, {enableHighAccuracy:true, timeout:20000, maximumAge:0});
+}
+function toggleWatch(){
+  if(watchId!==null){
+    navigator.geolocation.clearWatch(watchId); watchId=null;
+    $("btnWatch").innerHTML="▶ <span>"+t("watch")+"</span>"; setStatus(t("stopped")); return;
+  }
+  if(!navigator.geolocation) return setStatus(t("noGps"),"err");
+  if(!window.isSecureContext) return setStatus(t("insecure"),"err");
+  setStatus(t("watching"));
+  watchId = navigator.geolocation.watchPosition(onFix, gpsError,
+    {enableHighAccuracy:true, timeout:30000, maximumAge:5000});
+  $("btnWatch").innerHTML="⏸ <span>"+t("stopWatch")+"</span>";
+}
+
+/* ---------- photo: shrink before saving ---------- */
+function readPhoto(file){
+  return new Promise(res=>{
+    if(!file) return res(null);
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = ()=>{
+      try{
+        if(Math.max(img.width,img.height)<=800 && file.size<=900000 &&
+           /image\/(jpeg|png|webp)/.test(file.type)){
+          const r=new FileReader();
+          r.onload=()=>{ URL.revokeObjectURL(url); res(String(r.result)); };
+          r.onerror=()=>{ URL.revokeObjectURL(url); res("FAIL"); };
+          r.readAsDataURL(file); return;
+        }
+        const max=800, sc=Math.min(1, max/Math.max(img.width,img.height));
+        const c=document.createElement("canvas");
+        c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc);
+        c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+        URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg",0.78));
+      }catch(e){ URL.revokeObjectURL(url); res("FAIL"); }
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); res("FAIL"); };
+    img.src=url;
+  });
+}
+
+/* ---------- add / edit / delete ---------- */
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,9); }
+async function saveTree(lat, lon, acc){
+  const name = $("fName").value.trim();
+  if(!name) return setStatus(t("needName"),"warn");
+  if(!(lat>=-90&&lat<=90&&lon>=-180&&lon<=180)) return setStatus(t("badCoords"),"err");
+  const photo = await readPhoto($("fPhoto").files[0]);
+  const old = editId ? trees.find(x=>x.id===editId) : null;
+  const tree = {
+    id: old ? old.id : uid(), name, notes:$("fNotes").value.trim(), status:$("fStatus").value,
+    lat, lon, acc: (acc==null? (old?old.acc:null) : Math.round(acc)),
+    photo: photo==="FAIL" ? (old?old.photo:null) : (photo || (old?old.photo:null)),
+    created: old ? old.created : Date.now(), updated: Date.now()
+  };
+  try{ await persist(tree); }
+  catch(e){ return setStatus(t("storeFail"),"err"); }
+  if(old) trees = trees.map(x=>x.id===tree.id?tree:x); else trees.push(tree);
+  const wasEdit = !!old; cancelEdit(); clearForm(); render();
+  setStatus((photo==="FAIL" ? t("photoFail")+" " : "") + (wasEdit?t("updated"):t("saved")),
+            photo==="FAIL" ? "warn" : "");
+}
+function clearForm(){ $("fName").value=""; $("fNotes").value=""; $("fStatus").value="healthy"; $("fPhoto").value="";
+  $("fLat").value=""; $("fLon").value=""; }
+function cancelEdit(){
+  editId=null; $("editBar").style.display="none";
+  $("btnAdd").innerHTML="🌳 <span>"+t("addHere")+"</span>";
+}
+function startEdit(tree){
+  editId=tree.id; $("fName").value=tree.name; $("fNotes").value=tree.notes||"";
+  $("fLat").value=tree.lat; $("fLon").value=tree.lon; $("fStatus").value=tree.status||"healthy";
+  $("editBar").style.display="flex";
+  $("btnAdd").innerHTML="💾 <span>"+t("saveEdit")+"</span>";
+  setStatus(t("editing")); window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function navHref(x){
+  const isIos=/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+  return isIos ? "https://maps.apple.com/?daddr="+x.lat+","+x.lon
+               : "geo:"+x.lat+","+x.lon+"?q="+x.lat+","+x.lon+"("+encodeURIComponent(x.name)+")";
+}
+/* ---------- render ---------- */
+function esc(s){ return String(s??"").replace(/[&<>"']/g,
+  c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function render(){
+  const q = $("search").value.trim().toLowerCase();
+  let rows = trees.filter(x=>!q || x.name.toLowerCase().includes(q) ||
+                             (x.notes||"").toLowerCase().includes(q));
+  const mode = $("sortSel").value;
+  rows.sort((a,b)=>{
+    if(mode==="name") return a.name.localeCompare(b.name);
+    if(mode==="new") return b.created-a.created;
+    if(fix) return distM(fix,a)-distM(fix,b);
+    return b.created-a.created;
+  });
+  $("count").textContent = "("+trees.length+")";
+  $("empty").innerHTML = trees.length ? (rows.length?"":"🔍 "+esc(t("noMatch"))) : '<span style="font-size:54px">🌳</span><br>'+esc(t("empty"));
+  $("list").innerHTML = rows.map(x=>{
+    const d = fix ? distM(fix,x) : null;
+    const when = new Date(x.created).toLocaleDateString();
+    return `<div class="tree" style="border-inline-start-color:${({healthy:"#22c55e",water:"#3b82f6",sick:"#f97316",dead:"#111827"})[x.status]||"#22c55e"}">
+      ${validPhoto(x.photo)&&x.photo?`<img src="${esc(x.photo)}" alt="">`:`<div class="noimg">🌳</div>`}
+      <div style="flex:1;min-width:0">
+        <h3><span class="dot">${stIcon(x.status)}</span> ${esc(x.name)} <span class="mut" style="font-size:13px">${esc(stLabel(x.status))}</span></h3>
+        ${x.notes?`<div>${esc(x.notes)}</div>`:""}
+        <div class="coords mut">${x.lat.toFixed(6)}, ${x.lon.toFixed(6)}${Number.isFinite(x.acc)?" · ±"+Math.round(x.acc)+" m":""}</div>
+        <div class="mut">${when}${d!==null?` · <span class="dist">${fmtDist(d)} ${bearing(fix,x)}</span> ${t("away")}`:""}</div>
+        <div class="acts">
+          <a class="nav" href="${navHref(x)}" aria-label="${t("nav")}">🧭<small>${t("nav")}</small></a>
+          <a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lon}" aria-label="${t("maps")}">🗺️<small>${t("maps")}</small></a>
+          <button data-act="copy" data-id="${x.id}" aria-label="${t("copy")}">📋<small>${t("copy")}</small></button>
+          <button data-act="edit" data-id="${x.id}" aria-label="${t("edit")}">✏️<small>${t("edit")}</small></button>
+          <button class="del" data-act="del" data-id="${x.id}" aria-label="${t("del")}">🗑️<small>${t("del")}</small></button>
+        </div>
+      </div></div>`;
+  }).join("");
+}
+$("list").addEventListener("click", async e=>{
+  const b = e.target.closest("button[data-act]"); if(!b) return;
+  const tree = trees.find(x=>x.id===b.dataset.id); if(!tree) return;
+  if(b.dataset.act==="edit") startEdit(tree);
+  else if(b.dataset.act==="copy"){
+    const s = tree.lat.toFixed(6)+", "+tree.lon.toFixed(6);
+    try{ await navigator.clipboard.writeText(s); setStatus(t("copied")); }
+    catch(err){ setStatus(s); }
+  }
+  else if(b.dataset.act==="del"){
+    if(!confirm(t("confirmDel")+" — "+tree.name)) return;
+    try{ await persistDelete(tree.id); }
+    catch(err){ return setStatus(t("storeFail"),"err"); }
+    trees = trees.filter(x=>x.id!==tree.id);
+    if(editId===tree.id){ cancelEdit(); clearForm(); }
+    render(); setStatus(t("deleted"));
+  }
+});
+
+/* ---------- export / import ---------- */
+function download(name, text, type){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type}));
+  a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function stamp(){ return new Date().toISOString().slice(0,10); }
+$("btnExpJson").onclick=()=>{
+  download("tree-gps-backup-"+stamp()+".json",
+    JSON.stringify({app:"tree-gps",version:VERSION,exported:new Date().toISOString(),trees},null,2),
+    "application/json");
+  setStatus(t("exported"));
+};
+$("btnExpCsv").onclick=()=>{
+  const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const rows=[["name","status","notes","latitude","longitude","accuracy_m","created"].join(",")]
+    .concat(trees.map(x=>[cell(x.name),cell(x.status||"healthy"),cell(x.notes),x.lat,x.lon,x.acc??"",
+      new Date(x.created).toISOString()].join(",")));
+  download("tree-gps-"+stamp()+".csv", "\ufeff"+rows.join("\r\n"), "text/csv;charset=utf-8");
+  setStatus(t("exported"));
+};
+$("btnImport").onclick=()=>$("fImport").click();
+$("fImport").addEventListener("change", async e=>{
+  const f=e.target.files[0]; e.target.value=""; if(!f) return;
+  let data;
+  try{ data=JSON.parse(await f.text()); }
+  catch(err){ return setStatus(t("importBad"),"err"); }
+  const incoming = Array.isArray(data) ? data : (data && typeof data==="object" ? data.trees : null);
+  if(!Array.isArray(incoming) || !incoming.every(validTree) || !incoming.length)
+    return setStatus(t("importBad"),"err");
+  let n=0;
+  for(const x of incoming){
+    const tree={id:x.id,name:x.name,notes:x.notes||"",lat:x.lat,lon:x.lon,
+      acc:(Number.isFinite(x.acc)&&x.acc>=0?Math.round(x.acc):null),status:(STATUSES.includes(x.status)?x.status:"healthy"),photo:(validPhoto(x.photo)?x.photo:null),
+      created:x.created||Date.now(),updated:Date.now()};
+    try{ await persist(tree); }catch(err){ return setStatus(t("storeFail"),"err"); }
+    trees = trees.some(y=>y.id===tree.id)
+      ? trees.map(y=>y.id===tree.id?tree:y) : trees.concat(tree);
+    n++;
+  }
+  render(); setStatus(n+" "+t("imported"));
+});
+
+/* ---------- wiring ---------- */
+$("btnLocate").onclick=locate;
+$("btnWatch").onclick=toggleWatch;
+$("btnAdd").onclick=()=>{
+  if(editId){
+    const lat=parseCoord($("fLat").value), lon=parseCoord($("fLon").value);
+    const old=trees.find(x=>x.id===editId);
+    if(Number.isFinite(lat)&&Number.isFinite(lon)) return saveTree(lat,lon,old?old.acc:null);
+    if(fix) return saveTree(fix.lat,fix.lon,fix.acc);
+    return setStatus(t("badCoords"),"err");
+  }
+  if(!fix) return setStatus(t("needFix"),"warn");
+  if(Date.now()-fix.at > 120000) return setStatus(t("oldFix"),"warn");
+  if(fix.acc>50 && !confirm(t("acc")+": ±"+Math.round(fix.acc)+" m")) return;
+  saveTree(fix.lat, fix.lon, fix.acc);
+};
+$("btnAddManual").onclick=()=>{
+  const lat=parseCoord($("fLat").value), lon=parseCoord($("fLon").value);
+  if(!Number.isFinite(lat)||!Number.isFinite(lon)) return setStatus(t("badCoords"),"err");
+  saveTree(lat,lon,null);
+};
+$("btnCancelEdit").onclick=()=>{ cancelEdit(); clearForm(); setStatus(t("ready")); };
+$("search").addEventListener("input",render);
+$("sortSel").addEventListener("change",render);
+
+function applyLang(){
+  document.documentElement.lang=lang;
+  document.documentElement.dir = lang==="ar" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i]").forEach(el=>{ el.textContent=t(el.dataset.i); });
+  $("search").placeholder="🔍 "+t("search");
+  const so=$("fStatus").options;
+  so[0].text="🟢 "+t("stHealthy"); so[1].text="🔵 "+t("stWater");
+  so[2].text="🟠 "+t("stSick"); so[3].text="⚫ "+t("stDead");
+  document.querySelectorAll("#langs button").forEach(b=>
+    b.classList.toggle("on", b.dataset.lang===lang));
+  if(watchId===null) $("btnWatch").innerHTML="▶ <span>"+t("watch")+"</span>";
+  if(editId) $("btnAdd").innerHTML="💾 <span>"+t("saveEdit")+"</span>";
+  render();
+}
+$("langs").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-lang]"); if(!b) return;
+  lang=b.dataset.lang; lsSet("treegps_lang",lang);
+  applyLang(); setStatus(t("ready"));
+});
+
+/* ---------- one-tap install ---------- */
+let installPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault(); installPrompt=e; $("installBar").style.display="flex";
+});
+window.addEventListener("appinstalled",()=>{
+  installPrompt=null; $("installBar").style.display="none";
+  $("installIos").style.display="none"; setStatus(t("installed"));
+});
+$("btnInstall").onclick=async()=>{
+  if(!installPrompt) return;
+  installPrompt.prompt();
+  try{ await installPrompt.userChoice; }catch(e){}
+  installPrompt=null; $("installBar").style.display="none";
+};
+(function(){
+  const standalone = window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone===true;
+  const isIos=/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+  if(isIos && !standalone && window.isSecureContext) $("installIos").style.display="block";
+})();
+(async()=>{
+  await loadTrees();
+  applyLang();
+  setStatus(window.isSecureContext ? t("ready") : t("insecure"),
+            window.isSecureContext ? "" : "warn");
+  if("serviceWorker" in navigator && window.isSecureContext){
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  }
+})();
+</script>
+</body>
+</html>
